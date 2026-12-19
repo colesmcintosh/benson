@@ -6,6 +6,7 @@ public enum OpenRouterCatalog {
     public static let defaultDeepAnthropicModel = "anthropic/claude-sonnet-5.5"
     public static let appTitle = "Benson"
     public static let appReferer = "https://github.com/kenveroworks/benson"
+    private static let cacheURL = URL.cachesDirectory.appending(path: "Benson/openrouter-models-v1.json")
 
     public static func usesAnthropicMessagesAPI(modelID: String) -> Bool {
         modelID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("anthropic/")
@@ -21,7 +22,7 @@ public enum OpenRouterCatalog {
         return trimmed
     }
 
-    public struct Pricing: Equatable, Sendable {
+    public struct Pricing: Equatable, Sendable, Codable {
         public let promptPerToken: Double?
         public let completionPerToken: Double?
 
@@ -76,7 +77,7 @@ public enum OpenRouterCatalog {
         }
     }
 
-    public struct Model: Identifiable, Equatable, Sendable {
+    public struct Model: Identifiable, Equatable, Sendable, Codable {
         public let id: String
         public let name: String
         public let pricing: Pricing?
@@ -176,6 +177,29 @@ public enum OpenRouterCatalog {
         try catalog(from: data).chatModels
     }
 
+    /// The last list that loaded, so the picker still works offline. Empty when there is none or it can't be trusted.
+    @concurrent
+    static func cachedModels(at url: URL = cacheURL) async -> [Model] {
+        guard let data = try? Data(contentsOf: url),
+              let catalog = try? JSONDecoder().decode([Model].self, from: data),
+              catalog.allSatisfy({ !$0.id.isEmpty && !$0.id.hasSuffix(":batch") }),
+              Set(catalog.map(\.id)).count == catalog.count else { return [] }
+        return catalog
+    }
+
+    /// Saves names, IDs and prices only. A bad response throws and leaves the last good list in place.
+    static func updateCache(from data: Data, at url: URL) throws -> [Model] {
+        let models = try models(from: data)
+        guard !models.isEmpty else { throw URLError(.cannotParseResponse) }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(models).write(to: url, options: .atomic)
+        } catch {
+            // A read-only or full cache directory must not hide a valid live catalog.
+        }
+        return models
+    }
+
     public static func fetchCatalog() async throws -> Catalog {
         guard let url = URL(string: baseURL + "/models") else { throw URLError(.badURL) }
         var req = URLRequest(url: url)
@@ -185,9 +209,8 @@ public enum OpenRouterCatalog {
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: req)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        let parsed = try catalog(from: data)
-        guard !parsed.chatModels.isEmpty else { throw URLError(.cannotParseResponse) }
-        return parsed
+        try Task.checkCancellation()
+        return Catalog(chatModels: try updateCache(from: data, at: cacheURL))
     }
 
     public static func fetch() async throws -> [Model] {

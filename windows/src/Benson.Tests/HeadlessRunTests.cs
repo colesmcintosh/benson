@@ -289,6 +289,14 @@ public sealed class HeadlessRunTests
         Assert.That(report.Provider, Is.EqualTo("custom"));
         Assert.That(report.Model, Is.EqualTo("fake-model"));
         Assert.That(server.Turns, Is.GreaterThanOrEqualTo(1));
+
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.That(report.LogPath, Is.Not.Null);
+            const UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            Assert.That(File.GetUnixFileMode(Path.GetDirectoryName(report.LogPath!)!), Is.EqualTo(owner | UnixFileMode.UserExecute));
+            Assert.That(File.GetUnixFileMode(report.LogPath!), Is.EqualTo(owner));
+        }
     }
 
     [Test]

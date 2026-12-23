@@ -1284,7 +1284,11 @@ public sealed class AppState : INotifyPropertyChanged
                 var dir = Path.GetDirectoryName(_eventsLogPath);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                 tmp = $"{_eventsLogPath}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmp, content, Encoding.UTF8);
+                var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+                if (!OperatingSystem.IsWindows())
+                    options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                using (var writer = new StreamWriter(tmp, Encoding.UTF8, options))
+                    writer.Write(content);
                 File.Move(tmp, _eventsLogPath, overwrite: true);
             }
             catch

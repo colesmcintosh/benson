@@ -122,6 +122,10 @@ public sealed class AppLifecyclePolicyTests
     [TestCase("Watcher fired: private notes", "Watcher fired: [2 words]")]
     [TestCase("Watcher expired after 30 min: private notes", "Watcher expired after 30 min: [2 words]")]
     [TestCase("Cancelled: Schedule: read the blue notebook", "Cancelled: [5 words]")]
+    [TestCase("Scheduled item \"read \"private\" notes\" skipped while screen is locked.",
+        "Scheduled item skipped while screen is locked.")]
+    [TestCase("Scheduled command \"private: first\nsecond\" skipped because another task is active.",
+        "Scheduled command skipped because another task is active.")]
     [TestCase("STT (kept Earlybird 95% - Parakeet clipped 'don't forget the blue notebook'): don't forget the blue notebook today",
         "STT (kept Earlybird 95% - Parakeet clipped [text]): [6 words]")]
     public void DiagnosticsReport_RedactsPrivateLogText(string line, string expected)

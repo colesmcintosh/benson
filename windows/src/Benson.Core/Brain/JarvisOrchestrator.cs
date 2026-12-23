@@ -379,7 +379,7 @@ public sealed class JarvisOrchestrator : IDisposable
         bool hasCommand = !string.IsNullOrWhiteSpace(item.Command);
         if (_state.IsListeningPausedForLock)
         {
-            _state.AppendLog("Scheduled item skipped while screen is locked.");
+            _state.AppendLog($"Scheduled item \"{item.Label}\" skipped while screen is locked.");
             return;
         }
         if (!hasCommand)
@@ -392,7 +392,7 @@ public sealed class JarvisOrchestrator : IDisposable
         }
         if (HasRunningTask || IsPausedByUser)
         {
-            _state.AppendLog("Scheduled command skipped because another task is active.");
+            _state.AppendLog($"Scheduled command \"{item.Label}\" skipped because another task is active.");
             return;
         }
         _state.AppendLog($"Running scheduled item: {item.Label}");

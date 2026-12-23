@@ -160,6 +160,14 @@ public static class DiagnosticsReport
             }
         }
 
+        // Match the fixed parts of each skip message because the label can contain quotes or newlines.
+        if (body.StartsWith("Scheduled item \"", StringComparison.Ordinal) &&
+            body.EndsWith("\" skipped while screen is locked.", StringComparison.Ordinal))
+            return stamp + "Scheduled item skipped while screen is locked.";
+        if (body.StartsWith("Scheduled command \"", StringComparison.Ordinal) &&
+            body.EndsWith("\" skipped because another task is active.", StringComparison.Ordinal))
+            return stamp + "Scheduled command skipped because another task is active.";
+
         foreach (string prefix in SpokenPrefixes)
         {
             if (!body.StartsWith(prefix, StringComparison.Ordinal))

@@ -16,12 +16,13 @@ on:
     paths:
       - ".github/workflows/release.yml"
 
+# Only the publish job may write to the repository.
 permissions:
-  contents: write
+  contents: read
 
 env:
   # The release tag, or a placeholder for a manual dry run.
-  RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0-dryrun' }}
+  RELEASE_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0-dryrun' }}
 
 jobs:
   # Installed copies accept an update only with a signature from the key they were built with. A tag without
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check the update signing key
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           BENSON_UPDATE_PRIVATE_KEY: ${{ secrets.BENSON_UPDATE_PRIVATE_KEY }}
         run: swift scripts/update_feeds.swift check-key
@@ -84,7 +85,7 @@ jobs:
           P12_BASE64: ${{ secrets.BENSON_SIGN_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.BENSON_SIGN_P12_PASSWORD }}
           SIGN_IDENTITY: ${{ secrets.BENSON_SIGN_IDENTITY }}
-          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          IS_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
         run: |
           set -euo pipefail
           if [ -z "${P12_BASE64}" ] && [ -z "${P12_PASSWORD}" ] && [ -z "${SIGN_IDENTITY}" ]; then
@@ -528,7 +529,7 @@ jobs:
 
       - name: Make and sign the update feeds
         env:
-          BENSON_UPDATE_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.BENSON_UPDATE_PRIVATE_KEY || '' }}
+          BENSON_UPDATE_PRIVATE_KEY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.BENSON_UPDATE_PRIVATE_KEY || '' }}
         run: |
           set -euo pipefail
           mkdir -p feeds
@@ -567,7 +568,9 @@ jobs:
   # Publishes only for a pushed v* tag, and only once every app has built and passed.
   publish:
     needs: [mac-build, windows-build, linux-build, sign-updates]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

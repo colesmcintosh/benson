@@ -112,8 +112,7 @@ public static class HeadlessTaskRunner
         ArgumentNullException.ThrowIfNull(platform);
 
         var sw = Stopwatch.StartNew();
-        string workDir = Path.Combine(Path.GetTempPath(), $"benson-run-{Environment.ProcessId}-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(workDir);
+        string workDir = Directory.CreateTempSubdirectory($"benson-run-{Environment.ProcessId}-").FullName;
         string settingsPath = Path.Combine(workDir, "settings.json");
         string eventsLog = Path.Combine(workDir, "events.log");
 

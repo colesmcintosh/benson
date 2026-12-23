@@ -37,7 +37,7 @@
 </p>
 
 <p align="center">
-  "Been using this on my mac and it works great!! <strong>By far the best open source skydive I have used!</strong>"<br/>
+  <strong>"By far the best open source skydive I have used!"</strong><br/>
   <sub><a href="https://github.com/kenveroworks/benson/issues/1">@ribeck18</a> on GitHub</sub>
 </p>
 

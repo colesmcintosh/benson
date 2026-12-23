@@ -146,7 +146,10 @@ public enum DiagnosticsReport {
     /// Log prefixes whose remainder is something the user said, typed, or was told.
     private static let spokenPrefixes: [String] = [
         "User:", "Jarvis:", "Jarvis (hidden):", "Steer:", "STT", "Live dictated", "Live scrolled",
-        "Mid-task triage", "Speculative"
+        "Mid-task triage", "Speculative", "Ignored side conversation:", "Completion check:",
+        "Reminder:", "Scheduled in ", "Scheduled command due:", "Skipped scheduled command ",
+        "Deferred scheduled command ", "Local click model: pressed ",
+        "Local watcher armed ", "Watcher triggered:"
     ]
 
     /// Replaces the spoken or replied part of a log line with a word count.
@@ -157,6 +160,11 @@ public enum DiagnosticsReport {
         if line.hasPrefix("["), let close = line.firstIndex(of: "]") {
             stamp = String(line[...close]) + " "
             body = String(line[line.index(after: close)...]).trimmingCharacters(in: .whitespaces)
+        }
+        // These watcher messages embed private text without a ": " separator.
+        for label in ["Watcher triggered -> running", "Watcher expired after 30 minutes"] where body.hasPrefix(label) {
+            let words = body.dropFirst(label.count).split(whereSeparator: { $0.isWhitespace }).count
+            return "\(stamp)\(label): [\(words) words]"
         }
         for prefix in spokenPrefixes where body.hasPrefix(prefix) {
             guard let colon = body.range(of: ": ") else { break }

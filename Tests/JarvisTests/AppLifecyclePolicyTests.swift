@@ -254,7 +254,27 @@ final class AppLifecyclePolicyTests: XCTestCase {
         XCTAssertFalse(ThingsToTry.placeholder(forIndex: -1).isEmpty)
     }
 
+    func testDiagnosticsRedactWatcherLabelsAndFollowUps() {
+        for (line, expected) in [
+            ("Local watcher armed ($0): private notes", "Local watcher armed ($0): [2 words]"),
+            ("Watcher triggered: private notes", "Watcher triggered: [2 words]"),
+            ("Watcher triggered -> running 'open private: notes'", "Watcher triggered -> running: [3 words]"),
+            ("Watcher expired after 30 minutes (private notes).", "Watcher expired after 30 minutes: [2 words]")
+        ] {
+            XCTAssertEqual(DiagnosticsReport.redactLogLine("[12:00:00] \(line)"), "[12:00:00] \(expected)")
+        }
+    }
+
     func testDiagnosticsNeverIncludeWhatWasSaid() {
+        for label in [
+            "Ignored side conversation", "Reminder", "Scheduled in 5 minutes", "Scheduled command due",
+            "Skipped scheduled command while screen is locked", "Deferred scheduled command because another task is active",
+            "Completion check"
+        ] {
+            let line = "[12:00:00] \(label): \"private message\""
+            XCTAssertEqual(DiagnosticsReport.redactLogLine(line), "[12:00:00] \(label): [2 words]")
+        }
+        XCTAssertFalse(DiagnosticsReport.redactLogLine("Local click model: pressed return for \"private message\"").contains("private"))
         XCTAssertEqual(DiagnosticsReport.redactLogLine("[12:00:01] User: open my bank statement"), "[12:00:01] User: [4 words]")
         XCTAssertEqual(
             DiagnosticsReport.redactLogLine("[12:00:01] STT (Earlybird 97% -> Parakeet 95ms): email Sarah about the offer"),

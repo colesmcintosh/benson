@@ -84,6 +84,26 @@ public sealed class HeadlessRunTests
 
     private static Func<string, string?> Env(Dictionary<string, string> values) => k => values.TryGetValue(k, out var v) ? v : null;
 
+    [Test, NonParallelizable]
+    public void OneShotKeyIsAvailableToTheProviderButNotChildProcesses()
+    {
+        string[] variables = [HeadlessEnvironment.ApiKeyVar, HeadlessEnvironment.ProviderVar, HeadlessEnvironment.ModelVar];
+        var original = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(HeadlessEnvironment.ApiKeyVar, "test-run-key");
+            Environment.SetEnvironmentVariable(HeadlessEnvironment.ProviderVar, "anthropic");
+            Environment.SetEnvironmentVariable(HeadlessEnvironment.ModelVar, null);
+            Assert.That(HeadlessEnvironment.TryReadAndClearProcessKey(out var config, out var error), Is.True, error);
+            Assert.That(config!.ApiKey, Is.EqualTo("test-run-key"));
+            Assert.That(new System.Diagnostics.ProcessStartInfo().Environment.ContainsKey(HeadlessEnvironment.ApiKeyVar), Is.False);
+        }
+        finally
+        {
+            foreach (var (name, value) in original) Environment.SetEnvironmentVariable(name, value);
+        }
+    }
+
     [Test]
     public void Environment_DefaultsToAnthropic_AndKeepsTheKeyOutOfToString()
     {

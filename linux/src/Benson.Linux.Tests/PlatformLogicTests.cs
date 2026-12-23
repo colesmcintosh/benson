@@ -298,6 +298,19 @@ public sealed class SessionTests
 public sealed class ToolsTests
 {
     [Test]
+    public void HelperEnvironmentDropsProviderKeysAndKeepsToolSettings()
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo();
+        psi.Environment["BENSON_API_KEY"] = "test-key";
+        psi.Environment["OPENAI_API_KEY"] = "test-key";
+        psi.Environment["OMP_THREAD_LIMIT"] = "2";
+        ProcessRunner.ScrubEnvironment(psi);
+        Assert.That(psi.Environment.ContainsKey("BENSON_API_KEY"), Is.False);
+        Assert.That(psi.Environment.ContainsKey("OPENAI_API_KEY"), Is.False);
+        Assert.That(psi.Environment["OMP_THREAD_LIMIT"], Is.EqualTo("2"));
+    }
+
+    [Test]
     public void ShellEnvironmentNeverCarriesKeys()
     {
         Func<string, string?> env = k => k switch

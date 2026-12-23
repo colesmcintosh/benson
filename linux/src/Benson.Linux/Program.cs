@@ -215,7 +215,7 @@ public static class Program
             Console.Error.WriteLine(HeadlessRunArgs.Usage);
             return 2;
         }
-        if (!HeadlessEnvironment.TryRead(Environment.GetEnvironmentVariable, out var provider, out var envError) || provider is null)
+        if (!HeadlessEnvironment.TryReadAndClearProcessKey(out var provider, out var envError) || provider is null)
         {
             Console.Error.WriteLine(envError);
             return 2;

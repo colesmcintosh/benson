@@ -254,6 +254,17 @@ final class AppLifecyclePolicyTests: XCTestCase {
         XCTAssertFalse(ThingsToTry.placeholder(forIndex: -1).isEmpty)
     }
 
+    func testDiagnosticsRedactWatcherLabelsAndFollowUps() {
+        for (line, expected) in [
+            ("Local watcher armed ($0): private notes", "Local watcher armed ($0): [2 words]"),
+            ("Watcher triggered: private notes", "Watcher triggered: [2 words]"),
+            ("Watcher triggered -> running 'open private: notes'", "Watcher triggered -> running: [3 words]"),
+            ("Watcher expired after 30 minutes (private notes).", "Watcher expired after 30 minutes: [2 words]")
+        ] {
+            XCTAssertEqual(DiagnosticsReport.redactLogLine("[12:00:00] \(line)"), "[12:00:00] \(expected)")
+        }
+    }
+
     func testDiagnosticsNeverIncludeWhatWasSaid() {
         for label in [
             "Ignored side conversation", "Reminder", "Scheduled in 5 minutes", "Scheduled command due",

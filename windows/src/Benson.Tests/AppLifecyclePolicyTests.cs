@@ -118,6 +118,17 @@ public sealed class AppLifecyclePolicyTests
         Assert.That(recorder.FinishTurn(), Is.Null);
     }
 
+    [TestCase("Watcher started: private notes", "Watcher started: [2 words]")]
+    [TestCase("Watcher fired: private notes", "Watcher fired: [2 words]")]
+    [TestCase("Watcher expired after 30 min: private notes", "Watcher expired after 30 min: [2 words]")]
+    [TestCase("Cancelled: Schedule: read the blue notebook", "Cancelled: [5 words]")]
+    [TestCase("STT (kept Earlybird 95% - Parakeet clipped 'don't forget the blue notebook'): don't forget the blue notebook today",
+        "STT (kept Earlybird 95% - Parakeet clipped [text]): [6 words]")]
+    public void DiagnosticsReport_RedactsPrivateLogText(string line, string expected)
+    {
+        Assert.That(DiagnosticsReport.RedactLogLine($"[12:34:56] {line}"), Is.EqualTo($"[12:34:56] {expected}"));
+    }
+
     [Test]
     public void DiagnosticsReportShortAnswerAndEffortHelpers_RedactSpeechAndSecrets()
     {

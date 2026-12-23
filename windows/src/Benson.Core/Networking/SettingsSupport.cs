@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Benson.Core.Models;
 using Benson.Core.Security;
 using Benson.Core.State;
@@ -126,13 +125,9 @@ public static class DiagnosticsReport
     [
         "User:", "Jarvis:", "Jarvis (hidden):", "Benson:", "Steer:", "Steering:",
         "STT", "Live dictated", "Live scrolled", "Mid-task triage", "Speculative",
-        "Command:", "Reminder:", "Running scheduled item:", "Completion check:"
+        "Command:", "Reminder:", "Running scheduled item:", "Completion check:", "Cancelled:",
+        "Watcher started:", "Watcher fired:", "Watcher expired after "
     ];
-
-    private static readonly Regex ClippedQuoteRegex = new(
-        @"clipped '[^']*'",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(1));
 
     public sealed record Snapshot(
         string AppVersion,
@@ -175,23 +170,10 @@ public static class DiagnosticsReport
                 break;
 
             string head = body[..colon];
-            try
-            {
-                if (ClippedQuoteRegex.IsMatch(head))
-                {
-                    head = ClippedQuoteRegex.Replace(head, "clipped [text]");
-                }
-                else
-                {
-                    int quote = head.IndexOf('\'');
-                    if (quote >= 0)
-                        head = head[..quote].Trim() + " [text])";
-                }
-            }
-            catch (RegexMatchTimeoutException)
-            {
-                return "[REDACTED_LOG_LINE]";
-            }
+            // A clipped transcript may contain apostrophes. Drop everything from its opening quote.
+            int quote = head.IndexOf('\'');
+            if (quote >= 0)
+                head = head[..quote].Trim() + " [text])";
 
             string text = body[(colon + 2)..];
             int words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;

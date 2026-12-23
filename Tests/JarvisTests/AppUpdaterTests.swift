@@ -137,6 +137,19 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertTrue(script.contains("https://github.com/kenveroworks/benson/releases/latest/download/appcast.xml"))
     }
 
+    func testReleaseWorkflowReservesSigningAndWriteAccessForTagPushes() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let workflow = try String(contentsOf: root.appendingPathComponent(".github/workflows/release.yml"), encoding: .utf8)
+        let tagPush = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+        XCTAssertTrue(workflow.contains("\(tagPush) && github.ref_name || 'v0.0.0-dryrun'"))
+        XCTAssertTrue(workflow.contains("\npermissions:\n  contents: read\n"))
+        XCTAssertEqual(workflow.components(separatedBy: "contents: write").count - 1, 1)
+        XCTAssertTrue(workflow.contains("  publish:\n    if: \(tagPush)\n    permissions:\n      contents: write\n"))
+        XCTAssertTrue(workflow.contains("Check the update signing key\n        if: \(tagPush)\n"))
+        XCTAssertTrue(workflow.contains("id: signing\n        if: \(tagPush)\n"))
+        XCTAssertTrue(workflow.contains("\(tagPush) && secrets.BENSON_UPDATE_PRIVATE_KEY || ''"))
+    }
+
     // MARK: - Wording
 
     func testTheUpdateLineSaysWhatHappens() {

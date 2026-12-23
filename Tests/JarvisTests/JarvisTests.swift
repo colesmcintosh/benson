@@ -623,7 +623,14 @@ final class JarvisTests: XCTestCase {
     func testAppleScriptUsesSanitizedEnvironmentByDefault() async {
         let result = await SystemToolsEngine.shared.runAppleScript(#"return system attribute "PATH""#)
         XCTAssertTrue(result.ok)
-        XCTAssertEqual(result.output, "/usr/bin:/bin:/usr/sbin:/sbin")
+        // The system's folders first, so nothing in Homebrew's can stand in for a system command.
+        XCTAssertEqual(result.output, "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin")
+
+        setenv("BENSON_TEST_API_KEY", "not-a-real-key", 1)
+        defer { unsetenv("BENSON_TEST_API_KEY") }
+        let key = await SystemToolsEngine.shared.runAppleScript(#"return system attribute "BENSON_TEST_API_KEY""#)
+        XCTAssertTrue(key.ok)
+        XCTAssertFalse(key.output.contains("not-a-real-key"))
     }
 
     func testShellRunnerAndDefaultBrowser() async {

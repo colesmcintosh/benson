@@ -16,6 +16,7 @@ on:
     paths:
       - ".github/workflows/release.yml"
 
+# Only the publish job may write to the repository.
 permissions:
   contents: read
 
@@ -75,7 +76,8 @@ jobs:
 
       # The app is signed with the Developer ID certificate in BENSON_SIGN_P12_BASE64 (a base64
       # .p12), BENSON_SIGN_P12_PASSWORD and BENSON_SIGN_IDENTITY (its name), then notarized by
-      # Apple. Only a pushed tag uses the certificate. Dry runs sign ad hoc and skip notarization.
+      # Apple. Only a pushed version tag may import production signing credentials.
+      # Manual runs and pull requests always sign ad hoc and skip notarization.
       - name: Import Developer ID certificate
         id: signing
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -173,8 +175,9 @@ jobs:
 
       - name: Build Benson.app (arm64)
         env:
-          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
-          SIGN_IDENTITY: ${{ steps.signing.outputs.mode == 'signed' && secrets.BENSON_SIGN_IDENTITY || '' }}
+          IS_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode || 'adhoc' }}
+          SIGN_IDENTITY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.BENSON_SIGN_IDENTITY || '' }}
         run: |
           set -euo pipefail
           # A tag sets the version. A dry run keeps the version in scripts/build_app.sh, so Apple
@@ -183,7 +186,11 @@ jobs:
             *-dryrun) ;;
             *) export BENSON_VERSION="${RELEASE_TAG#v}" ;;
           esac
-          if [ "${SIGNING_MODE}" = "signed" ]; then
+          if [ "${IS_TAG}" = "true" ]; then
+            if [ "${SIGNING_MODE}" != "signed" ] || [ -z "${SIGN_IDENTITY}" ]; then
+              echo "::error::A pushed version tag requires Developer ID signing."
+              exit 1
+            fi
             export BENSON_SIGN_IDENTITY="${SIGN_IDENTITY}"
             export BENSON_SIGN_TIMESTAMP=1
           else
@@ -193,7 +200,7 @@ jobs:
 
       - name: Verify signature and print designated requirement
         env:
-          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode || 'adhoc' }}
         run: |
           set -euo pipefail
           VERIFY_LOG="${RUNNER_TEMP}/benson-verify.log"
@@ -242,7 +249,7 @@ jobs:
       # lets Gatekeeper accept it even offline. BENSON_NOTARY_KEY_P8 is an App Store Connect API key
       # (the base64 of its .p8 file), with BENSON_NOTARY_KEY_ID and BENSON_NOTARY_ISSUER_ID.
       - name: Notarize and staple
-        if: steps.signing.outputs.mode == 'signed'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.mode == 'signed'
         timeout-minutes: 45
         env:
           NOTARY_KEY_P8: ${{ secrets.BENSON_NOTARY_KEY_P8 }}
@@ -555,10 +562,10 @@ jobs:
 
   # Publishes only for a pushed v* tag, and only once every app has built and passed.
   publish:
+    needs: [mac-build, windows-build, linux-build, sign-updates]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
-    needs: [mac-build, windows-build, linux-build, sign-updates]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -7,6 +7,36 @@ public enum OpenRouterCatalog {
     public static let appTitle = "Benson"
     public static let appReferer = "https://github.com/kenveroworks/benson"
     private static let cacheURL = URL.cachesDirectory.appending(path: "Benson/openrouter-models-v1.json")
+    /// DeepSeek V4.1 Flash, 14 December 2026 version. Takes images and calls tools.
+    public static let deepSeekFlashDecModel = "deepseek/deepseek-v4.1-flash-1214"
+
+    /// A one-click model choice in Settings.
+    public struct QuickPick: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let title: String
+        /// Ask OpenRouter for the provider with the lowest time to first token (`sort: "latency"`).
+        public let prefersFastestProvider: Bool
+        /// Open weights with no-retention endpoints that call tools (checked December 2026). Used for routing
+        /// only until OpenRouter's live lists have loaded.
+        public let isOpenWeightWithZeroRetention: Bool
+
+        public init(id: String, title: String, prefersFastestProvider: Bool = false, isOpenWeightWithZeroRetention: Bool = false) {
+            self.id = id
+            self.title = title
+            self.prefersFastestProvider = prefersFastestProvider
+            self.isOpenWeightWithZeroRetention = isOpenWeightWithZeroRetention
+        }
+    }
+
+    public static let quickPicks: [QuickPick] = [
+        QuickPick(id: defaultModel, title: "Claude Haiku 5.5"),
+        QuickPick(
+            id: deepSeekFlashDecModel,
+            title: "DeepSeek V4.1 Flash (Dec)",
+            prefersFastestProvider: true,
+            isOpenWeightWithZeroRetention: true
+        )
+    ]
 
     public static func usesAnthropicMessagesAPI(modelID: String) -> Bool {
         modelID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("anthropic/")

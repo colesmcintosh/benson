@@ -146,7 +146,9 @@ public enum DiagnosticsReport {
     /// Log prefixes whose remainder is something the user said, typed, or was told.
     private static let spokenPrefixes: [String] = [
         "User:", "Jarvis:", "Jarvis (hidden):", "Steer:", "STT", "Live dictated", "Live scrolled",
-        "Mid-task triage", "Speculative"
+        "Mid-task triage", "Speculative", "Ignored side conversation:", "Completion check:",
+        "Reminder:", "Scheduled in ", "Scheduled command due:", "Skipped scheduled command ",
+        "Deferred scheduled command ", "Local click model: pressed "
     ]
 
     /// Replaces the spoken or replied part of a log line with a word count.

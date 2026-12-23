@@ -125,7 +125,8 @@ public static class DiagnosticsReport
     private static readonly string[] SpokenPrefixes =
     [
         "User:", "Jarvis:", "Jarvis (hidden):", "Benson:", "Steer:", "Steering:",
-        "STT", "Live dictated", "Live scrolled", "Mid-task triage", "Speculative"
+        "STT", "Live dictated", "Live scrolled", "Mid-task triage", "Speculative",
+        "Command:", "Reminder:", "Running scheduled item:", "Completion check:"
     ];
 
     private static readonly Regex ClippedQuoteRegex = new(

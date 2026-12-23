@@ -143,12 +143,15 @@ public sealed class AppLifecyclePolicyTests
             Permissions: [("Mic", "Granted")],
             Timings: [],
             LastError: "Bad key sk-ant-api03-1234567890abcdef1234",
-            RecentLog: ["User: confidential message here"]);
+            RecentLog: ["User: confidential message here", "[12:34:56] Command: private\nmessage",
+                "Reminder: private message", "Running scheduled item: private message", "Completion check: private message"]);
         var rendered = DiagnosticsReport.Render(snapshot);
         Assert.That(rendered, Does.Contain("Benson Diagnostics"));
         Assert.That(rendered, Does.Not.Contain("confidential message"));
         Assert.That(rendered, Does.Not.Contain("sk-ant-api03"));
         Assert.That(rendered, Does.Contain("User: [3 words]"));
+        Assert.That(rendered, Does.Contain("[12:34:56] Command: [2 words]"));
+        Assert.That(rendered, Does.Not.Contain("private"));
 
         // ShortAnswerPolicy ignores '?' inside URLs.
         Assert.That(ShortAnswerPolicy.ReplyInvitesAnswer("Opened https://example.com/search?q=weather"), Is.False);

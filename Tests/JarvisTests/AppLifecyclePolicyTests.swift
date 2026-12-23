@@ -255,6 +255,15 @@ final class AppLifecyclePolicyTests: XCTestCase {
     }
 
     func testDiagnosticsNeverIncludeWhatWasSaid() {
+        for label in [
+            "Ignored side conversation", "Reminder", "Scheduled in 5 minutes", "Scheduled command due",
+            "Skipped scheduled command while screen is locked", "Deferred scheduled command because another task is active",
+            "Completion check"
+        ] {
+            let line = "[12:00:00] \(label): \"private message\""
+            XCTAssertEqual(DiagnosticsReport.redactLogLine(line), "[12:00:00] \(label): [2 words]")
+        }
+        XCTAssertFalse(DiagnosticsReport.redactLogLine("Local click model: pressed return for \"private message\"").contains("private"))
         XCTAssertEqual(DiagnosticsReport.redactLogLine("[12:00:01] User: open my bank statement"), "[12:00:01] User: [4 words]")
         XCTAssertEqual(
             DiagnosticsReport.redactLogLine("[12:00:01] STT (Earlybird 97% -> Parakeet 95ms): email Sarah about the offer"),

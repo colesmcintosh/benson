@@ -616,6 +616,12 @@ final class JarvisTests: XCTestCase {
         XCTAssertTrue(parsed[0].contains("https://openai.com/index/skydive"))
     }
 
+    func testAppleScriptUsesSanitizedEnvironmentByDefault() async {
+        let result = await SystemToolsEngine.shared.runAppleScript(#"return system attribute "PATH""#)
+        XCTAssertTrue(result.ok)
+        XCTAssertEqual(result.output, "/usr/bin:/bin:/usr/sbin:/sbin")
+    }
+
     func testShellRunnerAndDefaultBrowser() async {
         let res = await SystemToolsEngine.shared.runShell("echo jarvis_v3_secure")
         XCTAssertTrue(res.ok)

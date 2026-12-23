@@ -1219,7 +1219,7 @@ public actor SystemToolsEngine {
         _ script: String,
         arguments: [String] = [],
         timeoutSeconds: Double = 8.0,
-        sanitizedEnvironment: Bool = false
+        sanitizedEnvironment: Bool = true
     ) async -> ToolExecResult {
         var args = ["-e", script]
         if !arguments.isEmpty {
